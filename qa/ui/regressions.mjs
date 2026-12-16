@@ -91,7 +91,7 @@ await withSampleServer(async (base) => {
         await page.waitForURL('**/#/orders/*')
       },
     )
-    await scenario('AC22 铂金本人 0 间，代订可售 4 间，直接从详情切换并下单', async (page, ctx) => {
+    await scenario('AC22 铂金本人 0 间，为金会员代订可售 4 间且按门店标准成交', async (page, ctx) => {
       const api = ctx.request
       const login = await (
         await api.post(base + '/api/login', {
@@ -99,6 +99,12 @@ await withSampleServer(async (base) => {
         })
       ).json()
       const headers = { Authorization: 'Bearer ' + login.token }
+      const { user: recipient } = await (
+        await api.post(base + '/api/login', {
+          data: { username: 'guest4', password: 'Stay2026!', role: 'GUEST' },
+        })
+      ).json()
+      assert.equal(recipient.level, '金')
       const now = (await (await api.get(base + '/api/meta')).json()).now
       const day = (i) =>
         new Date(Date.parse(now.slice(0, 10)) + i * 86400000).toISOString().slice(0, 10)
@@ -137,19 +143,33 @@ await withSampleServer(async (base) => {
       await page.waitForURL('**/#/me')
       await page.goto(base + '/#/hotel/1')
       const suite = page.locator('section.room').filter({ hasText: '景观套房' })
+      await page.getByText('本人入住，按会员与门店较晚时间', { exact: true }).waitFor()
+      await page.getByText(day(1) + ' 14:00 前', { exact: true }).waitFor()
       await button(suite, '售罄').waitFor()
       assert(await button(suite, '售罄').isDisabled())
       await click(page, '为他人预订')
       await suite.getByText('全程可订 4 间').waitFor()
       await click(suite, '预订')
-      await page.getByPlaceholder('实际入住人姓名').fill('李四')
-      await page.getByPlaceholder('入住人手机号').fill('13800000002')
+      await page.getByText('为他人预订，采用门店标准', { exact: true }).waitFor()
+      await page.getByText(day(1) + ' 12:00 前', { exact: true }).waitFor()
+      await click(page, '本人入住')
+      await page.getByText('全程可订 0 间', { exact: true }).waitFor()
+      assert(await button(page, '提交订单').isDisabled())
+      assert.equal(await page.getByPlaceholder('实际入住人姓名').count(), 0)
+      assert.equal(await page.getByPlaceholder('入住人手机号').count(), 0)
+      await click(page, '为他人预订')
+      await page.getByText('全程可订 4 间', { exact: true }).waitFor()
+      await page.getByPlaceholder('实际入住人姓名').fill(recipient.name)
+      await page.getByPlaceholder('入住人手机号').fill(recipient.phone)
       const done = page.waitForResponse(submitted)
       await click(page, '提交订单')
       const order = await (await done).json()
       assert.equal(order.status, 'RESERVED')
       assert.equal(order.other, true)
-      assert.equal(order.guestName, '李四')
+      assert.equal(order.guestName, recipient.name)
+      assert.equal(order.guestPhone, recipient.phone)
+      assert.equal(order.level, '门店标准')
+      assert.equal(order.reason, '为他人预订，采用门店标准')
       assert.equal(order.checkOutAt, day(1) + 'T12:00:00')
       assert(!('roomNo' in order))
     })
