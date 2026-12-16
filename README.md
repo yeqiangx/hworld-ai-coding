@@ -8,6 +8,8 @@
 
 | 文档 | 建议关注 |
 | --- | --- |
+| [当前状态](docs/STATUS.md) | 新会话从这里接手，查看已完成事项、下一步和待定问题 |
+| [协作说明](docs/engineering/ai-collaboration.md) | 按需查阅决策、交接和原始会话保留约定 |
 | [产品需求文档](docs/requirements/PRD.md) | 双端页面、订单与房间状态图、29 条 P0 验收用例及 1 条 P1 条件用例 |
 | [业务调研记录](docs/research/hworld-business-research.md) | 公开资料、渠道差异与早期取舍，后续调整以产品需求文档为准 |
 
