@@ -1,4 +1,6 @@
 # Local configuration and credentials
+/ssh.txt
+/compose.override.yaml
 .env
 .env.*
 !.env.example
