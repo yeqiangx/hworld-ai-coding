@@ -1,0 +1,4 @@
+interface:
+  display_name: "需求覆盖与验收审查"
+  short_description: "追踪需求、设计、代码和测试证据，识别遗漏及验收标准缩水"
+  default_prompt: "请用 $acceptance-review 检查本次任务的需求覆盖和验收证据。"

@@ -2,7 +2,10 @@
 
 ## 当前阶段
 
-已完成需求分析、业务调研和 PRD 评审，已建立基础上下文管理约定。可用 [$hotel-business-review](../.agents/skills/hotel-business-review/SKILL.md) 审查酒店业务设计和代码。仓库尚无可运行程序，未开展技术选型、系统设计或编码。
+已完成需求分析、业务调研和 PRD 评审，已建立基础上下文管理约定。仓库尚无可运行程序，未开展技术选型、系统设计或编码。
+
+- 用 [$hotel-business-review](../.agents/skills/hotel-business-review/SKILL.md) 构造反例，检查业务逻辑。
+- 用 [$acceptance-review](../.agents/skills/acceptance-review/SKILL.md) 核对需求、设计、实现、测试和验收证据。
 
 ## 下一步
 
