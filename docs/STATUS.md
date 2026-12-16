@@ -1,21 +1,21 @@
 # 项目当前状态
 
-## 当前阶段
+## 已交付
 
-已完成需求分析、业务调研和 PRD 评审。已建立三个项目级 Skill 和 [QA、独立审查角色](../.codex/agents/)。技术设计由其他会话推进，接手时核对最新设计文件和确认记录。
+业务基线为 [PRD v1.1](requirements/PRD.md)。`9e8c791` 固定[双端契约](../contracts/api.ts)，`421a8f8` 完成住客 Web、前台工作台、后端、数据库与本机启动入口，`2564d21` 增加独立 HTTP 和浏览器验收。运行方法见 [README](../README.md)。[技术设计](design/README.md)解释门店事务、库存与交付取舍，[实现思路](implementation.md)串联主要决策。
 
-- 用 [$hotel-business-review](../.agents/skills/hotel-business-review/SKILL.md) 构造反例，检查业务逻辑。
-- 用 [$acceptance-review](../.agents/skills/acceptance-review/SKILL.md) 核对需求、设计、实现、测试和验收证据。
-- 用 [$session-handoff](../.agents/skills/session-handoff/SKILL.md) 核对阶段产出、维护本页并生成下一会话提示。
+2026-12-16，完整构建及干净源码重建均通过 23 项后端测试、8 组 HTTP 测试和双窗口浏览器回归。已测的五类操作均在 5 秒内同步。查看[验收记录和截图](validation.md)区分已测子项与整条 AC。禁止按自动化测试数量推断 PRD 全量通过。
 
-见 [历史复盘与本轮盲测](engineering/agent-exercises.md)。本地 CLI 可发现两个角色，临时委派已发现跨午夜调房和清洁确认方案缺陷。原生按名调用、Skill 自动触发及实际业务代码审查仍待验证。
+## 仍需复核
 
-## 下一步
-
-建议按 [多 Agent 分工](engineering/ai-collaboration.md) 对技术设计独立评审，优先复核 AC19、AC24、AC26、AC29。设计结论以已确认材料为准。
+- 优先复测 AC06、AC16、AC17、AC26，关注多个看板同时更新、断网恢复、真实手机联动和待安排分支。其余差距按验收记录逐项补齐。
+- Docker Compose 配置检查通过。尚未在可用的 Docker 引擎上实际构建启动。O08 未启用，AC30 条件排除。当前无待裁定的范围变更。
+- [角色演练](engineering/agent-exercises.md)区分显式委派和原生按名启动。后者和 Skill 自动触发均未验证。原始会话留在本地，未导出至仓库。公开会话材料须先单独确认范围并脱敏。
 
 ## 接手入口
 
-- **业务基线**为 [PRD v1.1](requirements/PRD.md)。按任务查第 2～6 节，用第 7 节核对可选范围，第 8 节追踪验收。AC01～AC29 为 P0，AC30 仅在启用 O08 时适用。尚未执行系统验收。
-- **历史背景**见 [业务调研](research/hworld-business-research.md)。其中单店、仅本人预订等早期建议已被 PRD 取代。
-- **协作与交接**见 [项目约定](../AGENTS.md) 和 [协作说明](engineering/ai-collaboration.md)。原始会话留在本地，后续单独整理。
+按 [项目约定](../AGENTS.md) 和 [协作说明](engineering/ai-collaboration.md) 核对现场。业务反例、需求追踪、阶段交接分别使用 [hotel-business-review](../.agents/skills/hotel-business-review/SKILL.md)、[acceptance-review](../.agents/skills/acceptance-review/SKILL.md)、[session-handoff](../.agents/skills/session-handoff/SKILL.md)。业务调研中的单店、仅本人预订等早期建议已被 PRD 取代。
+
+下一轮可直接从这项任务开始。
+
+> 阅读 AGENTS.md、docs/STATUS.md 和 docs/validation.md，核对 Git 现场。对照 PRD 的 X03、X04、AC06、AC16 与 AC26，使用隔离样例库补查房态卡片、统计、日历和住客列表的同步及恢复。记录成功响应到页面更新的时间、失败条件及证据。保持现有需求和公开范围，按当前授权处理代码与提交，不发布原始会话。
