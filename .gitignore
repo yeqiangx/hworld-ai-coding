@@ -1,0 +1,35 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+secrets/
+
+# Private working files and unreviewed chat exports
+.private/
+ai-records/raw/
+*.jsonl
+!**/fixtures/*.jsonl
+
+# Local data and generated output
+*.log
+*.sqlite*
+*.db
+node_modules/
+dist/
+target/
+coverage/
+test-results/
+playwright-report/
+
+# Editor and OS metadata
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
