@@ -1,0 +1,4 @@
+interface:
+  display_name: "酒店业务审查"
+  short_description: "对照项目需求审查酒店业务设计与代码，给出可复现反例和修复建议"
+  default_prompt: "请用 $hotel-business-review 审查本次变更，列出业务风险、依据和回归用例。"
