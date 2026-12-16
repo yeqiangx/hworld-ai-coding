@@ -2,6 +2,6 @@
   "name": "qixu-ui-check",
   "private": true,
   "type": "module",
-  "scripts": {"test":"node journey.mjs"},
+  "scripts": {"test":"node journey.mjs && node regressions.mjs"},
   "devDependencies": {"playwright":"1.62.1"}
 }

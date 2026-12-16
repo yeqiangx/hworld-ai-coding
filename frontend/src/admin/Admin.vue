@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch, onUnmounted } from 'vue'
-import { staff, type Board, type Order, type Room, type Settings } from '../api'
+import { ApiError, staff, type Board, type Order, type Room, type Settings } from '../api'
 import { states, physical, active, flag, short, risk, pending, staying, stamp } from './model'
 import Brand from '../Brand.vue'
 import Detail from './Detail.vue'
@@ -75,11 +75,13 @@ function restore() {
   if (b.value) {
     settings.value = { ...b.value.settings }
     base.value = JSON.stringify(settings.value)
+    configError.value = ''
   }
 }
-const conflict = computed(() => base.value !== JSON.stringify(b.value?.settings))
+const conflict = computed(() => settings.value?.version !== b.value?.settings.version)
 const configError = ref('')
 async function save() {
+  if (busy.value || conflict.value) return
   const s = settings.value!
   if (s.hold <= s.checkIn) {
     configError.value = '默认保留时刻须晚于标准入住'
@@ -96,6 +98,7 @@ async function save() {
     }
   } catch (e) {
     configError.value = (e as Error).message
+    if (e instanceof ApiError && e.status === 409) await refresh()
   } finally {
     busy.value = false
   }
@@ -330,7 +333,8 @@ function counts(id: string, day: string) {
                 <option value="">全部状态</option>
                 <option v-for="(s, k) in states" :value="k">{{ s }}</option>
                 <option value="wait">已到店待安排</option></select
-              ><button @click="reset">重置</button><span class="push">共 {{ results.length }} 单</span>
+              ><button @click="reset">重置</button
+              ><span class="push">共 {{ results.length }} 单</span>
             </div>
             <div class="scroll">
               <table>
@@ -350,16 +354,22 @@ function counts(id: string, day: string) {
                     <td>
                       {{ o.guestName }}<br /><span>{{ o.level }}</span>
                     </td>
-                    <td>{{ o.typeName }}<br />{{ pending(o) ? '预排 ' : '' }}{{ o.roomNo || '—' }}</td>
                     <td>
-                      {{ stamp(o.checkInAt).slice(0, 16) }}<br />{{ stamp(o.checkOutAt).slice(0, 16) }}
+                      {{ o.typeName }}<br />{{ pending(o) ? '预排 ' : '' }}{{ o.roomNo || '—' }}
+                    </td>
+                    <td>
+                      {{ stamp(o.checkInAt).slice(0, 16) }}<br />{{
+                        stamp(o.checkOutAt).slice(0, 16)
+                      }}
                     </td>
                     <td>
                       <b :class="o.status">{{ states[o.status] }}</b>
                       <div class="warn">{{ flag(o, b) }}</div>
                     </td>
                     <td>
-                      <button>详情{{ pending(o) ? ' · 接待' : staying(o) ? ' · 退房' : '' }}</button>
+                      <button>
+                        详情{{ pending(o) ? ' · 接待' : staying(o) ? ' · 退房' : '' }}
+                      </button>
                     </td>
                   </tr>
                 </tbody>
@@ -381,19 +391,14 @@ function counts(id: string, day: string) {
                   required
                   v-model.number="settings.lateHours"
               /></label>
-              <label>最终入住截止（次日）<input required type="time" v-model="settings.cutoff" /></label>
+              <label
+                >最终入住截止（次日）<input required type="time" v-model="settings.cutoff"
+              /></label>
               <p>实际保留不晚于最终截止，最终截止不晚于本单约定退房。</p>
               <p class="warn" v-if="conflict">设置已被其他人修改，请重新载入后核实</p>
-              <p class="warn">{{ configError }}</p>
+              <p class="warn" v-else>{{ configError }}</p>
               <div class="line">
-                <button
-                  type="button"
-                  @click="
-                    restore();
-                    configError = ''
-                  "
-                >
-                  重新载入</button
+                <button type="button" @click="restore">重新载入</button
                 ><button class="primary" :disabled="conflict">保存设置</button>
               </div>
             </fieldset>

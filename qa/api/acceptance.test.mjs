@@ -79,6 +79,7 @@ function payload(actor, h, a, b, guest = actor, t = room(h)) {
 }
 function privateOrder(o) {
   for (const key of Object.keys(o)) assert.doesNotMatch(key, /room(No|Number|Id)|assignedRoom/i)
+  assert(!('arrivalReason' in o))
   return o
 }
 async function book(actor, p) {
@@ -92,7 +93,14 @@ async function cancel(actor, o) {
 }
 const board = (who = desk) => get(who, '/board')
 const ids = async (who) => (await get(who, '/orders')).map((o) => o.id).sort()
-const save = (s) => get(desk, '/settings', s, 'PUT')
+async function save(fields) {
+  const { version } = (await board()).settings
+  assert(Number.isInteger(version))
+  const saved = await get(desk, '/settings', { ...fields, version }, 'PUT')
+  assert.equal(saved.version, version + 1)
+  const { version: _version, ...updated } = saved
+  return updated
+}
 const defaults = {
   checkIn: '14:00',
   checkOut: '12:00',
@@ -101,7 +109,8 @@ const defaults = {
   lateHours: 2,
 }
 async function configured(t) {
-  const original = (await board()).settings
+  const { version, ...original } = (await board()).settings
+  assert(Number.isInteger(version))
   t.after(async () => assert.deepEqual(await save(original), original))
   assert.deepEqual(await save(defaults), defaults)
 }
@@ -232,7 +241,7 @@ test('AC02/03/04/06/10/12/22 B01 B05 B06 B10 X02 代订归属、拒绝副作用�
     }
     if (who) assert.ok(!(await ids(who)).includes(o.id))
   }
-  await reject(desk, url + '/cancel', { reason: '超保留未到店' })
+  await reject(desk, url + '/cancel', { intent: 'NO_ARRIVAL', reason: '超保留未到店' })
   await reject(desk, url + '/check-in', check)
   await reject(desk, url + '/wait', { ...check, reason: '无房' })
   assert.deepEqual(await get(desk, url), assigned)
@@ -360,9 +369,10 @@ test('AC05/06 B02 B08 B09 交错预排，逐夜余量不能拼接', async (t) =>
 test('AC09/11/20/21/22 H04 B04 B05 B10 五档权益、延期、配置快照与旧报价', async (t) => {
   await configured(t)
   const otherSettings = (await board(second)).settings
+  const current = (await board()).settings
   for (const patch of [{ hold: '14:00' }, { lateHours: 0 }, { checkOut: '25:00' }]) {
-    await reject(desk, '/settings', { ...defaults, ...patch }, 'PUT')
-    assert.deepEqual((await board()).settings, defaults)
+    await reject(desk, '/settings', { ...current, ...patch }, 'PUT')
+    assert.deepEqual((await board()).settings, current)
   }
   const levels = [
     ['星', 18, 12],
@@ -474,4 +484,41 @@ test('AC01 G02 B02 最低价房型售罄、整店售罄与恢复', async () => {
   for (const o of orders) await cancel(a, o)
   const restored = await quote(a, 60, 62)
   for (const r of sorted) assert.equal(room(restored, r.id).available, r.available)
+})
+
+test('AC13 按请求找回仅限预订人，重放不多占库存', async () => {
+  const [owner, other] = guests
+  const h = await quote(owner, 65, 67)
+  const p = payload(owner, h, 65, 67)
+  const lookup = '/orders/by-request/' + p.requestId
+  assert.equal((await request(owner, lookup)).status, 404)
+  const original = await book(owner, p)
+  assert.equal((await request(other, lookup)).status, 404)
+  await reject(desk, lookup)
+  assert.deepEqual(privateOrder(await get(owner, lookup)), original)
+  assert.deepEqual(await book(owner, p), original)
+  assert.equal(room(await quote(owner, 65, 67)).available, room(h).available - 1)
+  const after = await cancel(owner, original)
+  assert.deepEqual(await get(owner, lookup), after)
+})
+
+test('AC11 门店设置拒绝无版本、旧版本，同版本并发只接受一方', async (t) => {
+  const initial = (await board()).settings
+  const elsewhere = (await board(second)).settings
+  const { version, ...original } = initial
+  assert(Number.isInteger(version))
+  assert.equal((await quote(guests[0], 70, 71)).settings.version, version)
+  t.after(async () => assert.deepEqual(await save(original), original))
+  await reject(desk, '/settings', original, 'PUT')
+  const replies = await Promise.all(
+    [{ hold: '19:00' }, { checkOut: '13:00' }].map((patch) =>
+      request(desk, '/settings', { ...initial, ...patch }, 'PUT'),
+    ),
+  )
+  assert.deepEqual(replies.map((r) => r.status).sort(), [200, 409])
+  const saved = replies.find((r) => r.ok).data
+  assert.equal(saved.version, version + 1)
+  assert.equal((await request(desk, '/settings', initial, 'PUT')).status, 409)
+  assert.deepEqual((await board()).settings, saved)
+  assert.deepEqual((await board(second)).settings, elsewhere)
 })

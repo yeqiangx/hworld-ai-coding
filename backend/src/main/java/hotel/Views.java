@@ -72,11 +72,11 @@ class Views {
         v.put("waiting", o.waiting());
         v.put("createdAt", o.createdAt);
         v.put("arrivedAt", o.arrivedAt);
-        v.put("arrivalReason", o.arrivalReason);
+        if (staff) v.put("arrivalReason", o.arrivalReason);
         v.put("checkedInAt", o.checkedInAt);
         v.put("checkedOutAt", o.checkedOutAt);
         v.put("cancelledAt", o.cancelledAt);
-        v.put("cancelReason", o.cancelReason);
+        v.put("cancelReason", staff ? o.cancelReason : publicCancellation(o));
         v.put("checkInAt", o.terms.checkInAt());
         v.put("checkOutAt", o.terms.checkOutAt());
         v.put("holdUntil", o.terms.holdUntil());
@@ -86,5 +86,14 @@ class Views {
         if (staff) v.put("roomNo", o.roomNo);
         v.values().removeIf(Objects::isNull);
         return v;
+    }
+
+    private static String publicCancellation(Order o) {
+        if (!"CANCELLED".equals(o.status)) return null;
+        // Legacy orders have only the arrival timestamp and the guest cancellation marker.
+        if (o.arrivedAt != null) return "到店后客人放弃";
+        if ("GUEST_CANCEL".equals(o.cancelIntent)
+                || (o.cancelIntent == null && "住客主动取消".equals(o.cancelReason))) return "住客主动取消";
+        return "超保留未到店";
     }
 }

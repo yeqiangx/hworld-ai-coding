@@ -1,5 +1,7 @@
 package hotel;
 
+import com.fasterxml.jackson.databind.JsonNode;
+
 import jakarta.servlet.http.*;
 
 import org.springframework.http.ResponseEntity;
@@ -21,7 +23,12 @@ class Api {
     record Login(String username, String password, String role) {}
 
     record Action(
-            String roomNo, Boolean verified, String guestName, String reason, String holdUntil) {}
+            String roomNo,
+            Boolean verified,
+            String guestName,
+            String reason,
+            String holdUntil,
+            String intent) {}
 
     record Clean(int version) {}
 
@@ -141,6 +148,24 @@ class Api {
                 .orElseThrow(() -> new Failure(404, "未找到订单"));
     }
 
+    @GetMapping("/orders/by-request/{requestId}")
+    Object byRequest(@PathVariable String requestId) {
+        User u = user();
+        if (u.staff()) throw new Failure(404, "未找到订单");
+        return store.read(
+                u.hotelId(),
+                (db, now) ->
+                        db.orders.stream()
+                                .filter(
+                                        o ->
+                                                o.visible(u)
+                                                        && o.request != null
+                                                        && requestId.equals(o.request.requestId()))
+                                .findFirst()
+                                .map(o -> Views.order(o, false, now))
+                                .orElseThrow(() -> new Failure(404, "未找到订单")));
+    }
+
     @GetMapping("/orders/{id}")
     Object detail(@PathVariable String id) {
         User u = user();
@@ -159,11 +184,40 @@ class Api {
         return store.read(u.hotelId(), (db, now) -> db.board(db.hotel(u.hotelId()), now));
     }
 
+    record SettingsUpdate(
+            String checkIn,
+            String checkOut,
+            String hold,
+            int lateHours,
+            String cutoff,
+            JsonNode version) {}
+
     @PutMapping("/settings")
-    Object settings(@RequestBody Settings settings) {
+    Object settings(@RequestBody SettingsUpdate input) {
         User u = role(true);
-        settings.validate();
-        return store.write(u.hotelId(), (db, now) -> db.hotel(u.hotelId()).settings = settings);
+        JsonNode version = input.version();
+        if (version == null
+                || !version.isIntegralNumber()
+                || !version.canConvertToInt()
+                || version.intValue() < 0) throw new Failure(400, "请提供有效的设置版本");
+        return store.write(
+                u.hotelId(),
+                (db, now) -> {
+                    Hotel h = db.hotel(u.hotelId());
+                    if (h.settings.version() != version.intValue())
+                        throw new Failure("门店设置已修改，请刷新后核对");
+                    var next =
+                            new Settings(
+                                    input.checkIn(),
+                                    input.checkOut(),
+                                    input.hold(),
+                                    input.lateHours(),
+                                    input.cutoff(),
+                                    version.intValue() + 1);
+                    next.validate();
+                    h.settings = next;
+                    return next;
+                });
     }
 
     @PostMapping("/rooms/{roomNo}/clean")
@@ -201,11 +255,19 @@ class Api {
                         switch (op) {
                             case "cancel" -> {
                                 if (u.staff()) {
-                                    if (!o.waiting() && !o.overdue(now))
-                                        throw new Failure("尚在保留期内");
+                                    if ("NO_ARRIVAL".equals(a.intent())) {
+                                        if (o.waiting()) throw new Failure("已登记到店，无法按超时取消");
+                                        if (!o.overdue(now)) throw new Failure("尚在保留期内");
+                                    } else if ("GUEST_GAVE_UP".equals(a.intent())) {
+                                        if (!o.waiting()) throw new Failure("订单未登记到店待安排");
+                                    } else {
+                                        throw new Failure(400, "请明确取消类型");
+                                    }
+                                    o.cancelIntent = a.intent();
                                     o.cancelReason = reason(a);
                                 } else {
                                     if (o.waiting()) throw new Failure("已到店，请联系前台");
+                                    o.cancelIntent = "GUEST_CANCEL";
                                     o.cancelReason = "住客主动取消";
                                 }
                                 o.status = "CANCELLED";

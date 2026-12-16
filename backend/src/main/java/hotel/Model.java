@@ -17,7 +17,12 @@ record User(
     }
 }
 
-record Settings(String checkIn, String checkOut, String hold, int lateHours, String cutoff) {
+record Settings(
+        String checkIn, String checkOut, String hold, int lateHours, String cutoff, int version) {
+    Settings(String checkIn, String checkOut, String hold, int lateHours, String cutoff) {
+        this(checkIn, checkOut, hold, lateHours, cutoff, 0);
+    }
+
     void validate() {
         for (String s : new String[] {checkIn, checkOut, hold, cutoff})
             if (s == null || !s.matches("([01][0-9]|2[0-3]):[0-5][0-9]"))
@@ -122,7 +127,7 @@ class Order {
             guestName,
             guestPhone,
             roomNo;
-    public String status = "RESERVED", arrivalReason, cancelReason, owner;
+    public String status = "RESERVED", arrivalReason, cancelReason, cancelIntent, owner;
     public LocalDate start, end;
     public LocalDateTime createdAt, arrivedAt, checkedInAt, checkedOutAt, cancelledAt;
     public boolean other;

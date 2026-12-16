@@ -2,6 +2,7 @@ package hotel;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import org.springframework.jdbc.core.*;
 import org.springframework.stereotype.Component;
@@ -37,6 +38,14 @@ class Repository {
         }
     }
 
+    private Settings readRules(String snapshot) {
+        // Old orders predate optimistic concurrency. Preserve the stored JSON and only
+        // supply its missing version in memory, without relaxing validation for new input.
+        ObjectNode fields = decode(snapshot, ObjectNode.class);
+        if (!fields.has("version")) fields.put("version", 0);
+        return json.convertValue(fields, Settings.class);
+    }
+
     void seed(Inventory db) {
         for (Hotel h : db.hotels) {
             jdbc.update(
@@ -49,13 +58,14 @@ class Repository {
                     h.tagline);
             Settings s = h.settings;
             jdbc.update(
-                    "insert into settings values(?,?,?,?,?,?)",
+                    "insert into settings values(?,?,?,?,?,?,?)",
                     h.id,
                     s.checkIn(),
                     s.checkOut(),
                     s.hold(),
                     s.lateHours(),
-                    s.cutoff());
+                    s.cutoff(),
+                    s.version());
             for (Type t : h.types)
                 jdbc.update(
                         "insert into room_types values(?,?,?,?,?,?)",
@@ -85,9 +95,9 @@ class Repository {
                 """
 insert into orders(id,hotel_id,type_id,room_no,booker,request_id,request_snapshot,
     start_date,end_date,price,total,booker_name,booker_phone,guest_name,guest_phone,for_other,
-    status,created_at,arrived_at,arrival_reason,checked_in_at,checked_out_at,cancelled_at,cancel_reason,
+    status,created_at,arrived_at,arrival_reason,checked_in_at,checked_out_at,cancelled_at,cancel_reason,cancel_intent,
     check_in_at,check_out_at,hold_until,deadline,member_level,benefit_reason,rules_snapshot)
-values(?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?)
+values(?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?)
 """,
                 o.id,
                 o.hotelId,
@@ -113,6 +123,7 @@ values(?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?)
                 o.checkedOutAt,
                 o.cancelledAt,
                 o.cancelReason,
+                o.cancelIntent,
                 t.checkInAt(),
                 t.checkOutAt(),
                 t.holdUntil(),
@@ -158,7 +169,8 @@ values(?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?)
                                     time(rs, "check_out"),
                                     time(rs, "hold_at"),
                                     rs.getInt("late_hours"),
-                                    time(rs, "cutoff"));
+                                    time(rs, "cutoff"),
+                                    rs.getInt("version"));
                     db.hotels.add(h);
                 },
                 args);
@@ -225,6 +237,7 @@ values(?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?)
                     o.checkedOutAt = stamp(rs, "checked_out_at");
                     o.cancelledAt = stamp(rs, "cancelled_at");
                     o.cancelReason = rs.getString("cancel_reason");
+                    o.cancelIntent = rs.getString("cancel_intent");
                     o.terms =
                             new Terms(
                                     stamp(rs, "check_in_at"),
@@ -233,7 +246,7 @@ values(?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?)
                                     stamp(rs, "deadline"),
                                     rs.getString("member_level"),
                                     rs.getString("benefit_reason"));
-                    o.rules = decode(rs.getString("rules_snapshot"), Settings.class);
+                    o.rules = readRules(rs.getString("rules_snapshot"));
                     db.orders.add(o);
                 },
                 args);
@@ -253,6 +266,7 @@ values(?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?)
             LocalDateTime out,
             LocalDateTime cancelled,
             String cancellation,
+            String cancelIntent,
             LocalDateTime hold) {
         Mutable(Order o) {
             this(
@@ -264,6 +278,7 @@ values(?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?)
                     o.checkedOutAt,
                     o.cancelledAt,
                     o.cancelReason,
+                    o.cancelIntent,
                     o.terms.holdUntil());
         }
     }
@@ -286,13 +301,14 @@ values(?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?)
             if (!settings.equals(s))
                 jdbc.update(
                         """
-update settings set check_in=?,check_out=?,hold_at=?,late_hours=?,cutoff=? where hotel_id=?
+update settings set check_in=?,check_out=?,hold_at=?,late_hours=?,cutoff=?,version=? where hotel_id=?
 """,
                         s.checkIn(),
                         s.checkOut(),
                         s.hold(),
                         s.lateHours(),
                         s.cutoff(),
+                        s.version(),
                         h.id);
             for (Room r : h.rooms)
                 if (versions.get(r.roomNo) != r.version)
@@ -308,7 +324,7 @@ update settings set check_in=?,check_out=?,hold_at=?,late_hours=?,cutoff=? where
                     jdbc.update(
                             """
 update orders set room_no=?,status=?,arrived_at=?,arrival_reason=?,checked_in_at=?,
-checked_out_at=?,cancelled_at=?,cancel_reason=?,hold_until=? where hotel_id=? and id=?
+checked_out_at=?,cancelled_at=?,cancel_reason=?,cancel_intent=?,hold_until=? where hotel_id=? and id=?
 """,
                             o.roomNo,
                             o.status,
@@ -318,6 +334,7 @@ checked_out_at=?,cancelled_at=?,cancel_reason=?,hold_until=? where hotel_id=? an
                             o.checkedOutAt,
                             o.cancelledAt,
                             o.cancelReason,
+                            o.cancelIntent,
                             o.terms.holdUntil(),
                             h.id,
                             o.id);

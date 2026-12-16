@@ -17,7 +17,9 @@ import {
   CalendarDays,
 } from 'lucide-vue-next'
 import Brand from '../Brand.vue'
-import { guest, ApiError, type Hotel, type Order, type Meta } from '../api'
+import { guest, ApiError, type Booking, type Hotel, type Order, type Meta } from '../api'
+import { receiptKey, reserveKey, readReceipt, clearReceipt } from './receipt'
+import BookingMode from './BookingMode.vue'
 import { add, md, week, nights } from './dates'
 import { usePoll } from './poll'
 import Calendar from './Calendar.vue'
@@ -79,9 +81,13 @@ async function logout() {
     notice.value = '本机已退出，服务端连接中断'
   }
 }
-watch(other, () => {
-  notice.value = ''
-})
+watch(
+  other,
+  () => {
+    notice.value = ''
+  },
+  { flush: 'sync' },
+)
 const meta = usePoll(
   () => (page.value === 'orders' ? '' : 'meta'),
   () => guest.get<Meta>('/meta'),
@@ -111,7 +117,7 @@ const query = computed(() => {
     end: end.value,
     city: results.value ? city.value : '',
     q: results.value ? q.value.trim() : '',
-    other: String(page.value === 'book' && other.value),
+    other: String(!!user.value && other.value),
   }).toString()
 })
 const revised = ref(false)
@@ -137,6 +143,10 @@ function choose(a: string, b: string) {
   end.value = b
   modal.value = ''
 }
+function chooseCity(value: string) {
+  city.value = value
+  modal.value = ''
+}
 function search() {
   if (start.value < today.value || count.value < 1) {
     modal.value = 'dates'
@@ -156,20 +166,74 @@ const back = computed(() =>
           ? '/me'
           : '/',
 )
-const retry = ref<Record<string, unknown>>()
+const retry = ref<Booking>()
+const recovery = ref<'checking' | 'offline' | 'storage'>()
 const justBooked = ref('')
-watch([() => route.path, user], () => {
-  justBooked.value = ''
-  modal.value = notice.value = ''
+let attempt = 0
+watch(user, () => {
   other.value = false
-  name.value = phone.value = ''
-  retry.value = undefined
 })
+watch(
+  [() => route.path, user],
+  () => {
+    attempt++
+    justBooked.value = ''
+    modal.value = notice.value = ''
+    name.value = phone.value = ''
+    retry.value = undefined
+    recovery.value = undefined
+    if (page.value === 'book' && user.value) void recover()
+  },
+  { immediate: true },
+)
+
+async function recover() {
+  const owner = user.value
+  if (!owner || page.value !== 'book') return
+  const current = ++attempt
+  const key = receiptKey(owner.username, route.path.split('/')[3])
+  let saved
+  try {
+    saved = readReceipt(key)
+  } catch {
+    recovery.value = 'storage'
+    return
+  }
+  if (!saved) {
+    recovery.value = undefined
+    return
+  }
+  recovery.value = 'checking'
+  try {
+    const order = await guest.get<Order>('/orders/by-request/' + saved.requestId)
+    if (current !== attempt) return
+    clearReceipt(key, saved.requestId)
+    await router.replace('/orders/' + order.id)
+  } catch (e) {
+    if (current !== attempt) return
+    if (!(e instanceof ApiError && e.status === 404)) {
+      recovery.value = 'offline'
+      return
+    }
+    // A delayed POST could still commit after this read. Keep its original key.
+    if (!today.value || saved.start >= today.value) {
+      start.value = saved.start
+      end.value = saved.end
+    }
+    other.value = saved.other
+    recovery.value = undefined
+    notice.value = saved.other
+      ? '尚未查到原订单，请重新填写入住人并核对后提交。'
+      : '尚未查到原订单，请核对后提交。'
+  }
+}
 async function submit() {
   const t = room.value,
     h = hotel.value,
     u = user.value
-  if (!u || busy.value) return
+  if (!u || busy.value || recovery.value) return
+  const current = attempt
+  const key = receiptKey(u.username, route.path.split('/')[3])
   if (!retry.value) {
     if (!t?.available || !h || error.value) return
     if (other.value && (!name.value.trim() || !/^1[3-9]\d{9}$/.test(phone.value.trim()))) {
@@ -177,6 +241,13 @@ async function submit() {
       return
     }
     const { checkInAt, checkOutAt, holdUntil, deadline } = h.terms
+    let requestId
+    try {
+      requestId = reserveKey(key, { start: start.value, end: end.value, other: other.value })
+    } catch {
+      recovery.value = 'storage'
+      return
+    }
     retry.value = {
       typeId: t.id,
       start: start.value,
@@ -189,22 +260,26 @@ async function submit() {
       checkOutAt,
       holdUntil,
       deadline,
-      requestId: Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) =>
-        n.toString(16).padStart(2, '0'),
-      ).join(''),
+      requestId,
     }
   }
   busy.value = true
   const payload = retry.value
   try {
     const order = await guest.post<Order>('/orders', payload)
-    if (payload !== retry.value) return
+    if (current !== attempt || payload !== retry.value) return
+    clearReceipt(key, payload.requestId)
     await router.replace('/orders/' + order.id)
     justBooked.value = order.id
   } catch (e) {
-    if (payload !== retry.value) return
-    if (e instanceof ApiError && e.status >= 400 && e.status < 500) {
+    if (current !== attempt || payload !== retry.value) return
+    if (e instanceof ApiError && [400, 403, 404, 409].includes(e.status)) {
       retry.value = undefined
+      if (e.status === 409) {
+        await recover()
+        if (page.value !== 'book' || recovery.value) return
+      }
+      clearReceipt(key, payload.requestId)
       notice.value = e.message
       await refresh()
     } else notice.value = '结果待核实，请重试原订单或前往我的订单查看。'
@@ -304,6 +379,21 @@ async function submit() {
         <button class="outline full" v-if="user" @click="logout">退出登录</button>
       </template>
       <Orders v-else-if="page === 'orders'" :id="id" :just-booked="justBooked" />
+      <section v-else-if="page === 'book' && recovery" class="panel" role="status">
+        <h2>核实预订结果</h2>
+        <p v-if="recovery === 'checking'">正在查询上一次提交的订单…</p>
+        <template v-else>
+          <p>
+            {{
+              recovery === 'storage'
+                ? '无法读取或保存预订编号，请检查浏览器存储权限。'
+                : '暂时无法确认预订结果，请恢复网络后重试。'
+            }}
+          </p>
+          <button class="primary" @click="recover">核实原订单</button>
+          <RouterLink class="outline" to="/orders">我的订单</RouterLink>
+        </template>
+      </section>
       <template v-else>
         <div v-if="home" class="hero">
           <div>
@@ -338,6 +428,7 @@ async function submit() {
           /></label>
           <button class="primary" :disabled="!end"><Search />搜索酒店</button>
         </form>
+        <BookingMode v-if="user && (home || results)" v-model="other" />
         <div v-if="home || results" class="row heading">
           <h2>{{ home ? '精选酒店' : city + ' · ' + hotels.length + ' 家酒店' }}</h2>
           <button v-if="home" @click="refresh"><RefreshCw />刷新</button
@@ -386,6 +477,7 @@ async function submit() {
               </button>
             </div>
           </section>
+          <BookingMode v-if="user" v-model="other" />
           <Terms :terms="hotel.terms" />
           <h2>选择房型</h2>
           <section class="panel room" v-for="(t, i) in hotel.types" :key="t.id">
@@ -415,13 +507,7 @@ async function submit() {
             <h3>{{ hotel?.name }}　{{ room?.name }}</h3>
             <p>{{ dates }} · 1 间 · 到店付</p>
             <p>预订人　{{ user.name }}　{{ user.phone }} · {{ user.level }}会员</p>
-            <div class="filters">
-              <button :disabled="!!retry" :class="{ active: !other }" @click="other = false">
-                本人入住</button
-              ><button :disabled="!!retry" :class="{ active: other }" @click="other = true">
-                为他人预订
-              </button>
-            </div>
+            <BookingMode v-model="other" :disabled="!!retry" />
             <template v-if="other"
               ><label
                 >主要入住人<input :disabled="!!retry" v-model="name" placeholder="实际入住人姓名"
@@ -483,10 +569,7 @@ async function submit() {
         v-for="c in cities"
         class="outline full"
         :class="{ active: city === c }"
-        @click="
-          city = c;
-          modal = ''
-        "
+        @click="chooseCity(c)"
       >
         {{ c }}
       </button></Sheet

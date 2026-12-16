@@ -7,6 +7,7 @@ create table if not exists settings (
  hold_at time not null, late_hours int not null check(late_hours>0), cutoff time not null,
  check (hold_at>check_in)
 );
+alter table settings add column if not exists version int default 0 not null;
 create table if not exists room_types (
  id varchar primary key, hotel_id varchar not null references hotels(id),
  name varchar not null, area int not null, bed varchar not null, price int not null check(price>0),
@@ -34,6 +35,7 @@ create table if not exists orders (
  unique(booker,request_id), foreign key(hotel_id,type_id,room_no) references rooms(hotel_id,type_id,room_no)
 );
 create index if not exists room_calendar on orders(hotel_id,room_no,start_date,end_date);
+alter table orders add column if not exists cancel_intent varchar(32);
 create index if not exists store_arrivals on orders(hotel_id,start_date,status);
 create index if not exists expiration on orders(status,deadline,hotel_id);
 create table if not exists cleanings (

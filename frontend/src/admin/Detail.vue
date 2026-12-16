@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, nextTick, onMounted, watch, onUnmounted } from 'vue'
 import { X, ArrowLeft } from 'lucide-vue-next'
-import { staff, type Board, type Order } from '../api'
+import { staff, type Board, type Order, type DeskCancellation } from '../api'
 import { states, physical, stamp, active, risk, flag, staying, pending } from './model'
 const props = defineProps<{ target: { no?: string; id?: string }; board: Board; error: string }>()
 const emit = defineEmits<{ close: []; refresh: []; done: [msg: string] }>()
@@ -28,6 +28,8 @@ const signature = computed(() => JSON.stringify(o.value || room.value))
 const stale = computed(() => mode.value && signature.value !== snapshot.value)
 const guestName = ref(''),
   verified = ref(false),
+  cancellationIntent = ref<DeskCancellation['intent']>('NO_ARRIVAL'),
+  abandonmentConfirmed = ref(false),
   reason = ref(''),
   until = ref(''),
   selected = ref('')
@@ -44,7 +46,9 @@ const canExtend = computed(
   () => o.value && pending(o.value) && !o.value.waiting && o.value.holdUntil < o.value.deadline,
 )
 const checking = computed(() => mode.value === 'check-in')
-const action = computed(() => (checking.value && available.value?.length === 0 ? 'wait' : mode.value))
+const action = computed(() =>
+  checking.value && available.value?.length === 0 ? 'wait' : mode.value,
+)
 let seq = 0
 async function load() {
   const key = ++seq
@@ -66,6 +70,9 @@ function start(a?: Action) {
   snapshot.value = signature.value
   reason.value = message.value = roomError.value = guestName.value = selected.value = ''
   verified.value = false
+  abandonmentConfirmed.value = false
+  // Preserve the intent chosen when the dialog opened, even if polling updates the order.
+  cancellationIntent.value = o.value?.waiting ? 'GUEST_GAVE_UP' : 'NO_ARRIVAL'
   available.value = undefined
   until.value = o.value?.deadline.slice(0, 16) || ''
   void load()
@@ -86,6 +93,14 @@ async function submit() {
   const a = action.value,
     x = o.value
   if (!a || busy.value || stale.value) return
+  if (
+    a === 'cancel' &&
+    cancellationIntent.value === 'GUEST_GAVE_UP' &&
+    !abandonmentConfirmed.value
+  ) {
+    message.value = '请先确认客人已明确放弃入住'
+    return
+  }
   if (checking.value) {
     if (!verified.value || guestName.value.trim() !== x?.guestName) {
       message.value = '请核对实际到店姓名，须与主要入住人一致并完成核验'
@@ -125,7 +140,10 @@ async function submit() {
       const body = {
         'check-in': { ...verify, roomNo: selected.value },
         wait: { ...verify, reason: reason.value.trim() },
-        cancel: { reason: reason.value.trim() },
+        cancel: {
+          intent: cancellationIntent.value,
+          reason: reason.value.trim(),
+        } satisfies DeskCancellation,
         extend: { holdUntil },
         'check-out': {},
       }
@@ -156,7 +174,9 @@ async function submit() {
       <div class="line bar">
         <button v-if="mode || (id && target.no)" @click="back"><ArrowLeft />返回</button>
         <h2>{{ mode ? labels[mode] : id ? '订单详情' : '房间详情' }}</h2>
-        <button aria-label="关闭" class="push" :disabled="busy" @click="emit('close')"><X /></button>
+        <button aria-label="关闭" class="push" :disabled="busy" @click="emit('close')">
+          <X />
+        </button>
       </div>
       <p class="warn" v-if="error">{{ error }}</p>
       <template v-if="room && !id">
@@ -180,9 +200,8 @@ async function submit() {
               class="warn"
               >{{ flag(x, board) }}</em
             >
-            <br />{{ stamp(x.checkInAt).slice(0, 16) }} → {{ stamp(x.checkOutAt).slice(0, 16) }} <br />{{
-              x.id
-            }}　·　{{ staying(x) ? '查看退房' : '查看接待与保留' }} ›
+            <br />{{ stamp(x.checkInAt).slice(0, 16) }} → {{ stamp(x.checkOutAt).slice(0, 16) }}
+            <br />{{ x.id }}　·　{{ staying(x) ? '查看退房' : '查看接待与保留' }} ›
           </button>
         </template>
       </template>
@@ -235,7 +254,11 @@ async function submit() {
         <div class="line" v-if="!mode">
           <button class="primary" v-if="canStart" @click="start('check-in')">办理入住</button>
           <button v-if="canExtend" @click="start('extend')">延长保留</button>
-          <button class="warn" v-if="pending(o) && (o.waiting || o.overdue)" @click="start('cancel')">
+          <button
+            class="warn"
+            v-if="pending(o) && (o.waiting || o.overdue)"
+            @click="start('cancel')"
+          >
             取消订单
           </button>
           <button
@@ -252,7 +275,9 @@ async function submit() {
         <fieldset :disabled="busy || !!stale">
           <template v-if="checking">
             <p v-if="assigned">
-              预排房 {{ assigned.roomNo }} · {{ physical[assigned.status] }}　{{ risk(assigned, board) }}
+              预排房 {{ assigned.roomNo }} · {{ physical[assigned.status] }}　{{
+                risk(assigned, board)
+              }}
             </p>
             <p v-if="roomError" class="warn">{{ roomError }}</p>
             <p v-else-if="!available">正在复核可交付房间…</p>
@@ -278,7 +303,8 @@ async function submit() {
               >实际到店姓名<input required v-model.trim="guestName" placeholder="输入虚构姓名核对"
             /></label>
             <label
-              ><input required type="checkbox" v-model="verified" /> 已核验实际入住人身份（模拟）</label
+              ><input required type="checkbox" v-model="verified" />
+              已核验实际入住人身份（模拟）</label
             >
           </template>
           <label v-if="mode === 'extend'"
@@ -288,14 +314,25 @@ async function submit() {
               required
               :max="o?.deadline.slice(0, 16)"
           /></label>
-          <p v-if="mode === 'check-out'">确认已核对住客、房号、离店日期及原金额？退房后将转待清洁。</p>
-          <p class="warn" v-if="mode === 'cancel'">
-            {{ o?.waiting ? '仅限已到店客人明确放弃' : '超保留取消' }}，将释放预排，无法恢复。
+          <p v-if="mode === 'check-out'">
+            确认已核对住客、房号、离店日期及原金额？退房后将转待清洁。
           </p>
+          <p class="warn" v-if="mode === 'cancel'">
+            {{
+              cancellationIntent === 'GUEST_GAVE_UP' ? '客人放弃入住' : '超保留取消'
+            }}，将释放预排，无法恢复。
+          </p>
+          <label v-if="mode === 'cancel' && cancellationIntent === 'GUEST_GAVE_UP'">
+            <input required type="checkbox" v-model="abandonmentConfirmed" /> 客人已明确表示放弃入住
+          </label>
           <label v-if="action === 'cancel' || (action === 'wait' && !o?.waiting)"
-            >{{ action === 'wait' ? '无法交付' : o?.waiting ? '客人放弃' : '超保留取消' }}原因<input
-              required
-              v-model="reason"
+            >{{
+              action === 'wait'
+                ? '无法交付'
+                : cancellationIntent === 'GUEST_GAVE_UP'
+                  ? '客人放弃'
+                  : '超保留取消'
+            }}原因（仅门店可见）<input required maxlength="500" v-model="reason"
           /></label>
           <p role="alert" class="warn">{{ message }}</p>
           <button

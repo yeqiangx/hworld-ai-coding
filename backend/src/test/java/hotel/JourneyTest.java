@@ -174,6 +174,11 @@ class JourneyTest {
         var order = retries.getFirst().ok();
         assertThat(retries.getLast().ok().required("id")).isEqualTo(order.required("id"));
         assertThat(order.has("roomNo")).isFalse();
+        String lookup = "orders/by-request/" + request.required("requestId").asText();
+        assertThat(call(guest, lookup, null).ok()).isEqualTo(order);
+        assertThat(call(second, lookup, null).code()).isEqualTo(404);
+        assertThat(call(staff, lookup, null).code()).isEqualTo(404);
+        assertThat(call(guest, lookup + "-unknown", null).code()).isEqualTo(404);
         String path = "orders/" + order.required("id").asText();
         for (String token : List.of(second, external)) {
             call(token, path, null).denied();
@@ -254,7 +259,9 @@ class JourneyTest {
             call(staff, stay + "/check-in", check(no)).ok();
             occupants.put(no, stay);
         }
-        String next = reserve(quote("2030-03-02", "2030-03-05"));
+        var booking = quote("2030-03-02", "2030-03-05");
+        String next = reserve(booking);
+        String waiting = "orders/" + call(guest, "orders", booking).ok().required("id").asText();
         String no = call(staff, next, null).ok().required("roomNo").asText();
         at("2030-03-02T14:00");
         loginAccounts();
@@ -262,6 +269,37 @@ class JourneyTest {
         call(staff, next + "/wait", Map.of("verified", true, "guestName", "测试住客", "reason", "前客未退"))
                 .ok();
         call(guest, next + "/cancel", Map.of("reason", "测试")).denied();
+        at("2030-03-02T18:00");
+        String desk = login("desk1");
+        String cancel = waiting + "/cancel";
+        var timeout = Map.of("intent", "NO_ARRIVAL", "reason", "401 房超时");
+        var gaveUp = Map.of("intent", "GUEST_GAVE_UP", "reason", "401 房放弃");
+        assertThat(call(desk, cancel, gaveUp).code()).isEqualTo(409);
+        call(
+                        staff,
+                        waiting + "/wait",
+                        Map.of("verified", true, "guestName", "测试住客", "reason", "401 房前客未退"))
+                .ok();
+        assertThat(call(desk, cancel, timeout).code()).isEqualTo(409);
+        call(desk, cancel, Map.of("reason", "过时")).denied();
+        call(desk, cancel, Map.of("intent", "GUEST_GAVE_UP")).denied();
+        var pending = call(guest, waiting, null).ok();
+        assertThat(pending.required("waiting").asBoolean()).isTrue();
+        assertThat(pending.has("arrivalReason")).isFalse();
+        var internal = call(staff, cancel, gaveUp).ok();
+        assertThat(internal.required("cancelReason").asText()).isEqualTo("401 房放弃");
+        assertThat(call(desk, waiting, null).ok().required("arrivalReason").asText())
+                .isEqualTo("401 房前客未退");
+        var history = call(guest, waiting, null).ok();
+        assertThat(history.required("cancelReason").asText()).isEqualTo("到店后客人放弃");
+        assertThat(history.required("cancelledAt")).isEqualTo(internal.required("cancelledAt"));
+        assertThat(call(guest, "orders", null).ok().toString())
+                .doesNotContain("401 房", "arrivalReason", "roomNo");
+        assertThat(call(guest, "orders/by-request/" + booking.get("requestId").asText(), null).ok())
+                .isEqualTo(history);
+        assertThat(call(guest, "orders", booking).ok()).isEqualTo(history);
+        jdbc.update("update orders set cancel_intent=null where id=?", history.get("id").asText());
+        assertThat(call(guest, waiting, null).ok()).isEqualTo(history);
         at("2030-03-03T12:00");
         loginAccounts();
         assertThat(call(guest, next, null).ok().required("waiting").asBoolean()).isTrue();
@@ -323,6 +361,47 @@ class JourneyTest {
                 .isEqualTo(cancelled ? "CLEAN" : "OCCUPIED");
     }
 
+    Reply changeSettings(String token, ObjectNode settings) throws Exception {
+        var response =
+                mvc.perform(
+                                put("/api/settings")
+                                        .header("Authorization", "Bearer " + token)
+                                        .contentType("application/json")
+                                        .content(mapper.writeValueAsBytes(settings)))
+                        .andReturn()
+                        .getResponse();
+        return new Reply(response.getStatus(), mapper.readTree(response.getContentAsByteArray()));
+    }
+
+    @Test
+    @org.junit.jupiter.api.Order(8)
+    void ac04_concurrentSettings() throws Exception {
+        var original = (ObjectNode) call(staff, "board", null).ok().required("settings");
+        var other = call(external, "board", null).ok().required("settings");
+        assertThat(original.required("version").asInt()).isZero();
+        var missing = original.deepCopy();
+        missing.remove("version");
+        changeSettings(staff, missing).denied();
+        changeSettings(staff, original.deepCopy().put("version", 0.5)).denied();
+        var active = reserve(quote("2030-08-01", "2030-08-02"));
+        var cancelled = call(guest, active + "/cancel", Map.of()).ok();
+        assertThat(cancelled.required("cancelReason").asText()).isEqualTo("住客主动取消");
+        jdbc.update(
+                "update orders set cancel_intent=null where id=?", cancelled.get("id").asText());
+        assertThat(call(guest, active, null).ok()).isEqualTo(cancelled);
+        var results =
+                race(
+                        () -> changeSettings(staff, original.deepCopy().put("hold", "19:00")),
+                        () -> changeSettings(staff, original.deepCopy().put("hold", "20:00")));
+        assertThat(results.stream().map(Reply::code)).containsExactlyInAnyOrder(200, 409);
+        var updated = results.stream().filter(r -> r.code() == 200).findFirst().orElseThrow().ok();
+        assertThat(updated.required("version").asInt()).isOne();
+        assertThat(call(staff, "board", null).ok().required("settings")).isEqualTo(updated);
+        assertThat(hotel(guest, "2030-08-01", "2030-08-02", true).required("settings"))
+                .isEqualTo(updated);
+        assertThat(call(external, "board", null).ok().required("settings")).isEqualTo(other);
+    }
+
     @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     @Test
@@ -351,10 +430,11 @@ class JourneyTest {
         assertThat(room(no).required("status").asText()).isEqualTo("CLEAN");
         assertThat(room(alternate).required("status").asText()).isEqualTo("OCCUPIED");
         String delayed = reserve(request);
-        var reason = Map.of("reason", "超保留未到店");
+        var reason = Map.of("intent", "NO_ARRIVAL", "reason", "401 房超时");
         call(staff, delayed + "/cancel", reason).denied();
         at("2030-07-01T18:00");
-        call(staff, delayed + "/cancel", Map.of("reason", " ")).denied();
+        call(staff, delayed + "/cancel", Map.of("intent", "NO_ARRIVAL", "reason", " ")).denied();
+        call(staff, delayed + "/cancel", Map.of("reason", "超时")).denied();
         call(staff, delayed + "/cancel", reason).ok();
         call(staff, delayed + "/cancel", reason).denied();
         call(staff, delayed + "/check-in", check(no)).denied();
@@ -362,6 +442,9 @@ class JourneyTest {
         var cancelled = call(guest, delayed, null).ok();
         assertThat(cancelled.required("cancelReason").asText()).isEqualTo("超保留未到店");
         assertThat(cancelled.required("cancelledAt").asText()).isEqualTo("2030-07-01T18:00:00");
+        jdbc.update(
+                "update orders set cancel_intent=null where id=?", cancelled.get("id").asText());
+        assertThat(call(guest, delayed, null).ok()).isEqualTo(cancelled);
         at("2030-07-02T06:00");
         call(staff, path + "/check-out", Map.of()).ok();
         call(staff, path + "/check-out", Map.of()).denied();

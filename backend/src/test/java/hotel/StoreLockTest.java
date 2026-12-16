@@ -62,7 +62,7 @@ class StoreLockTest {
                                                                                 "application/json")
                                                                         .content(
                                                                                 """
-{"checkIn":"14:00","checkOut":"12:00","hold":"19:30","lateHours":3,"cutoff":"12:00"}
+{"version":0,"checkIn":"14:00","checkOut":"12:00","hold":"19:30","lateHours":3,"cutoff":"12:00"}
 """))
                                                         .andExpect(status().isOk())
                                                         .andExpect(
