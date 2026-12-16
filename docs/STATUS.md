@@ -2,17 +2,17 @@
 
 ## 当前阶段
 
-已完成需求分析、业务调研和 PRD 评审。当前处于研发协作准备阶段，已建立上下文管理约定和三个项目级 Skill。仓库尚无可运行的酒店系统，未开展技术选型、系统设计或业务编码。
+已完成需求分析、业务调研和 PRD 评审。已建立三个项目级 Skill 和 [QA、独立审查角色](../.codex/agents/)。技术设计由其他会话推进，接手时核对最新设计文件和确认记录。
 
 - 用 [$hotel-business-review](../.agents/skills/hotel-business-review/SKILL.md) 构造反例，检查业务逻辑。
 - 用 [$acceptance-review](../.agents/skills/acceptance-review/SKILL.md) 核对需求、设计、实现、测试和验收证据。
 - 用 [$session-handoff](../.agents/skills/session-handoff/SKILL.md) 核对阶段产出、维护本页并生成下一会话提示。
 
-三个 Skill 已分别用库存方案、列表刷新设计和当前仓库做过演练。仓库未收录演练明细，无法仅凭本页复核结果。实际业务代码审查和新会话自动触发仍待验证。
+见 [历史复盘与本轮盲测](engineering/agent-exercises.md)。本地 CLI 可发现两个角色，临时委派已发现跨午夜调房和清洁确认方案缺陷。原生按名调用、Skill 自动触发及实际业务代码审查仍待验证。
 
 ## 下一步
 
-建议先讨论多 Agent 的适用场景、任务边界与独立审查方式。常设分工、技术方案和开发任务均未确定。已有的主会话统一提交约定见 [AGENTS.md 的 Git 交付章节](../AGENTS.md)。
+建议按 [多 Agent 分工](engineering/ai-collaboration.md) 对技术设计独立评审，优先复核 AC19、AC24、AC26、AC29。设计结论以已确认材料为准。
 
 ## 接手入口
 
