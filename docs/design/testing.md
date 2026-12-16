@@ -23,7 +23,11 @@ mvn -f backend/pom.xml test
 | B02、B06、B10，AC18、20、28 | InventoryTest 的 ac18、ac20、ac28 | 分别覆盖跨夜申请、两种门店入住时刻的前一分钟和准点，以及金会员退房前后。超过 14:00 提醒且仍在住 |
 | H07、H10、B05～B08，AC07、12、14、24 | ac07_12_14_identityReassignmentAndLateCancellation | 未核验、错名和异型房均拒绝。改房成功后禁止重复入住。超保留取消必须有原因，复查住客可见的取消时间与原因。重复退房及外店确认清洁均失败 |
 
-## 本次执行记录
+## 异常恢复与并发回归
+
+`66e104a` 完整构建通过 24 项，失败、错误及跳过均为 0。JourneyTest 增至 8 项，覆盖设置版本冲突、按请求编号找回、待安排订单拒绝超时取消及住客端备注隔离。PersistenceTest 使用应用的严格反序列化选项，验证无版本字段的旧规则快照可读且原记录保留。浏览器重试、旧库升级和容器实测见[验收记录](../validation.md#异常恢复与并发回归)。
+
+## 首版执行记录
 
 2026-12-16，在 Java 21.0.13.1、Maven 3.9.11、Spring Boot 3.5.7 下，完整构建执行 `mvn -B -ntp clean package`。23 项通过，失败、错误及跳过均为 0，生成 `backend/target/qixu-1.0.jar`。其中 InventoryTest 6 项、TermsTest 6 项、JourneyTest 7 项、StoreLockTest 3 项、PersistenceTest 1 项。除上表外，本轮还核实了以下条件。
 

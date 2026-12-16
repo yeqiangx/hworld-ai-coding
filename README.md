@@ -28,6 +28,8 @@ node start.mjs
 
 默认使用当前目录下的 `data/qixu.mv.db` 文件。Docker 版本使用独立卷，退出用 `docker compose down`。同一端口仅启动一个实例。需要换端口时，本地启动前设置环境变量 `SERVER_PORT`，Compose 使用 `PORT`。本机已实测的构建路径和环境限制见[验证记录](docs/validation.md)。
 
+**从旧版本升级**。先停服务，备份文件库或复制数据卷，再启动新版本。首次启动会补齐设置版本和取消类型两列，已有订单保留。请刷新已打开的页面并重新登录。详见[升级验证](docs/validation.md#异常恢复与并发回归)。
+
 ## 自己跑一笔订单
 
 登录页点击身份标签即可填入演示账户。所有账号共用虚构演示密码 `Stay2026!`。仅使用样例资料，请勿录入真实个人信息或将服务暴露在公网。
@@ -50,10 +52,10 @@ node start.mjs
 node start.mjs --build-only
 node qa/api/run.mjs
 npm ci --prefix qa/ui
-node qa/ui/journey.mjs
+npm test --prefix qa/ui
 ```
 
-浏览器测试默认使用本机 Chrome，也可以设置 `BROWSER_CHANNEL=msedge` 使用已安装的 Edge。两组验收脚本各自启动临时 JVM 和空白内存库，使用随机本机端口，不复用日常服务。
+浏览器测试默认使用本机 Chrome，也可以设置 `BROWSER_CHANNEL=msedge` 使用已安装的 Edge。HTTP 验收、双端主流程和[异常场景回归](qa/ui/regressions.mjs)各自启动临时 JVM 和独立样例内存库，使用随机本机端口，不复用日常服务。
 
 - [frontend](frontend) 包含 Vue 3、TypeScript 和 Vite 构建的住客端与前台端。[接口契约](contracts/api.ts) 定义共享数据形状。
 - [backend](backend) 包含 Java 21、Spring Boot、Spring JDBC、H2 [关系表](backend/src/main/resources/schema.sql)和测试。单进程交付免去独立数据库配置。
