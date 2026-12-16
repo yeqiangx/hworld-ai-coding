@@ -1,0 +1,4 @@
+interface:
+  display_name: "研发会话交接"
+  short_description: "核对阶段产出与决策证据，更新项目状态并生成下一会话接手提示"
+  default_prompt: "请用 $session-handoff 核对本阶段产出，整理交接信息和下一会话启动提示。"
