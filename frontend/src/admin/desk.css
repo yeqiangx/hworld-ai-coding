@@ -1,0 +1,489 @@
+.desk {
+  --pine: #124e48;
+  --text: #233c39;
+  --line: #dce3df;
+  --muted: #627773;
+  background: #f6f6f1;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.6;
+  min-height: 100vh;
+  font-variant-numeric: tabular-nums;
+  & button,
+  & input,
+  & select {
+    font: inherit;
+    color: inherit;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 8px 13px;
+    min-width: 0;
+  }
+  & button {
+    cursor: pointer;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    transition: 0.16s;
+  }
+  & button:hover {
+    border-color: #709d96;
+    box-shadow: 0 2px 7px #243c3610;
+  }
+  & button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  & .lucide {
+    width: 17px;
+    height: 17px;
+    vertical-align: middle;
+    stroke-width: 1.8;
+  }
+  & h1,
+  & h2,
+  & h3 {
+    margin: 0;
+    font-weight: 600;
+  }
+  & h1 {
+    font-size: 24px;
+    letter-spacing: 1px;
+  }
+  & h2 {
+    font-size: 19px;
+  }
+  & h3 {
+    font-size: 16px;
+    margin: 20px 0 10px;
+  }
+  & h3 span,
+  & .push:is(span),
+  & td span,
+  & p {
+    color: var(--muted);
+    font-weight: 400;
+    font-size: 13px;
+  }
+  & .primary,
+  & button.active {
+    background: var(--pine);
+    color: white;
+    border-color: transparent;
+  }
+  & .primary:hover {
+    background: #20665e;
+  }
+  & .warn {
+    color: #ac491f;
+    font-style: normal;
+  }
+  & .line,
+  & header,
+  & nav,
+  & .switch {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  & .push {
+    margin-left: auto;
+  }
+  & header {
+    background: #103e3b;
+    color: #faf7ec;
+    padding: 0 3.6%;
+    gap: 24px;
+    min-height: 72px;
+  }
+  & nav {
+    margin-right: auto;
+  }
+  & header button {
+    background: none;
+    border: 0;
+    color: #d7e3df;
+    border-radius: 0;
+  }
+  & nav button {
+    height: 72px;
+    border-bottom: 3px solid transparent;
+    padding: 4px 16px 0;
+  }
+  & nav button.chosen,
+  & header button:hover {
+    color: white;
+    background: #ffffff10;
+    border-color: #d2ad77;
+  }
+  & main {
+    width: 93%;
+    max-width: 1550px;
+    margin: auto;
+    padding: 26px 0 48px;
+  }
+  & .stats {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    margin: 22px 0;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  & .stats div {
+    padding: 16px 0;
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  & .stats div:nth-child(5) {
+    border-left: 1px solid var(--line);
+  }
+  & .stats strong {
+    display: block;
+    font: 600 26px/1.5 Arial;
+    color: var(--text);
+  }
+  & .stats div:last-child,
+  & .stats div:last-child strong {
+    background: var(--pine);
+    color: #fff8e8;
+  }
+  & .stats div:nth-child(9) strong {
+    color: #ac491f;
+  }
+  & .switch {
+    gap: 0;
+    padding: 3px;
+    background: #e9ede8;
+    border-radius: 9px;
+  }
+  & .switch button:not(.active) {
+    border-color: transparent;
+    background: none;
+  }
+  & .rooms {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(183px, 1fr));
+    gap: 12px;
+  }
+  & .rooms button {
+    display: flex;
+    align-items: stretch;
+    justify-content: start;
+    flex-direction: column;
+    text-align: left;
+    gap: 3px;
+    min-height: 126px;
+    padding: 12px 15px;
+    background: white;
+    color: var(--text);
+    font-size: 13px;
+    border-radius: 10px;
+  }
+  & .rooms button:hover {
+    transform: translateY(-2px);
+  }
+  & .rooms strong {
+    font: 600 24px Arial;
+  }
+  & .rooms span {
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+  & b {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 3px 8px;
+    border-radius: 5px;
+    background: #f0f1ee;
+  }
+  & b .lucide {
+    margin-right: 4px;
+    width: 14px;
+    height: 14px;
+  }
+  & .CLEAN b,
+  & b.CLEAN {
+    color: #176554;
+    background: #e3f4ec;
+  }
+  & .DIRTY b,
+  & b.DIRTY,
+  & .RESERVED {
+    background: #faedd7;
+    color: #965810;
+  }
+  & .OCCUPIED b,
+  & b.OCCUPIED,
+  & .CHECKED_IN {
+    background: #dce9f5;
+    color: #255a7a;
+  }
+  & .rooms .OCCUPIED {
+    background: #f3f8fc;
+    border-color: #d0dfe8;
+  }
+  & .rooms .DIRTY {
+    background: #fffaf0;
+    border-color: #ebdcc3;
+  }
+  & .legend,
+  & .filters {
+    margin: 20px 0;
+  }
+  & .filters input[type='search'] {
+    width: 260px;
+  }
+  & .scroll,
+  & .panel {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: auto;
+  }
+  & table {
+    border-collapse: collapse;
+    width: 100%;
+    white-space: nowrap;
+    text-align: left;
+  }
+  & td,
+  & th {
+    padding: 12px 16px;
+    border-bottom: 1px solid #ebefec;
+  }
+  & th {
+    background: #edf1ed;
+    color: #596e68;
+    font-weight: 500;
+  }
+  & .grid {
+    text-align: center;
+    font-size: 13px;
+  }
+  & .grid td,
+  & .grid th {
+    padding: 6px 3px;
+  }
+  & .grid button {
+    border: none;
+    width: 100%;
+    max-width: 180px;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    display: block;
+    margin: auto;
+  }
+  & .grid :is(td, th):first-child {
+    text-align: left;
+    padding-left: 14px;
+    position: sticky;
+    left: 0;
+    background: #f9faf7;
+    max-width: 230px;
+    white-space: normal;
+  }
+  & .grid td:first-child button {
+    text-align: left;
+    padding: 4px 0;
+    background: none;
+    margin: 0;
+  }
+  & .click {
+    cursor: pointer;
+  }
+  & tr:hover,
+  & .entry:hover {
+    background: #f6faf8;
+  }
+  & .scroll p {
+    text-align: center;
+    padding: 25px;
+  }
+  & fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  & .panel {
+    max-width: 660px;
+    padding: 30px;
+    margin-top: 22px;
+  }
+  & form label {
+    display: block;
+    margin: 16px 0;
+  }
+  & form input:not([type='checkbox']),
+  & form select,
+  & form .primary {
+    width: 100%;
+    display: block;
+    margin-top: 6px;
+  }
+  & .panel .primary {
+    width: auto;
+    margin: 0;
+  }
+  & .panel label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  & .panel input:not([type='checkbox']) {
+    width: 45%;
+  }
+  & .signin {
+    display: grid;
+    grid-template-columns: 52% 1fr;
+    background: #fffcf7;
+    min-height: 100vh;
+  }
+  & .photo {
+    background:
+      linear-gradient(#10292385, transparent 50%),
+      url(/images/hotel-1.jpg) center/cover;
+    color: white;
+    padding: 8%;
+  }
+  & .signin form {
+    width: min(80%, 370px);
+    margin: auto;
+    padding: 36px 0;
+  }
+  & a {
+    color: var(--pine);
+    text-decoration: none;
+  }
+  & .signin form small {
+    display: block;
+    letter-spacing: 3px;
+    margin: 48px 0 6px;
+    color: #9a7544;
+  }
+  & .signin h1 {
+    font-size: 30px;
+    margin-bottom: 26px;
+  }
+  & .signin button {
+    flex: 1;
+    padding: 11px 7px;
+  }
+  & dialog {
+    margin: 0 0 0 auto;
+    padding: 0;
+    max-height: 100dvh;
+    height: 100dvh;
+    width: min(525px, 100%);
+    max-width: 100%;
+    border: none;
+    color: inherit;
+    overscroll-behavior: contain;
+  }
+  & dialog::backdrop {
+    background: #10292261;
+  }
+  & article {
+    padding: 0 26px 40px;
+    min-height: 100%;
+  }
+  & .bar {
+    padding: 18px 0;
+    border-bottom: 1px solid var(--line);
+    position: sticky;
+    top: 0;
+    background: white;
+    margin-bottom: 20px;
+    z-index: 1;
+  }
+  & dl {
+    display: grid;
+    grid-template-columns: 105px 1fr;
+    background: #f6f7f3;
+    border-radius: 8px;
+    gap: 8px;
+    padding: 16px;
+    font-size: 13px;
+  }
+  & dt {
+    color: var(--muted);
+  }
+  & dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  & .entry {
+    display: block;
+    text-align: left;
+    width: 100%;
+    margin-bottom: 12px;
+    line-height: 2;
+  }
+  & .toast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 14px 22px;
+    background: var(--pine);
+    color: white;
+    border-radius: 9px;
+    box-shadow: 0 6px 20px #10292326;
+  }
+  @media (max-width: 1000px) {
+    & header {
+      gap: 10px;
+      padding-block: 8px;
+    }
+    & nav {
+      order: 3;
+      width: 100%;
+    }
+    & nav button {
+      height: 42px;
+      padding-inline: 8px;
+    }
+    & header > .qixu-brand {
+      margin-right: auto;
+    }
+    & .stats {
+      grid-template-columns: repeat(5, 1fr);
+    }
+    & .stats div {
+      padding: 9px 0;
+    }
+    & .stats div:nth-child(5) {
+      border: none;
+    }
+  }
+  @media (max-width: 680px) {
+    & .signin {
+      display: block;
+    }
+    & .photo {
+      height: 190px;
+    }
+    & .rooms {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    & .stats div {
+      font-size: 11px;
+    }
+    & .stats strong {
+      font-size: 20px;
+    }
+    & nav {
+      gap: 2px;
+    }
+    & .signin form small {
+      margin-top: 24px;
+    }
+  }
+}

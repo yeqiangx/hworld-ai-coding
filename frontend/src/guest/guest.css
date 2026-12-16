@@ -1,0 +1,635 @@
+.guest {
+  --pine: #114d46;
+  --ink: #193c37;
+  --gold: #966333;
+  --line: #e6e4da;
+  --soft: #f7f6f1;
+  background: var(--soft);
+  color: var(--ink);
+  min-height: 100dvh;
+  font-size: 15px;
+  line-height: 1.6;
+  padding-bottom: 60px;
+  & .wrap {
+    width: min(1160px, 92%);
+    margin: auto;
+  }
+  & .narrow {
+    max-width: 710px;
+  }
+  & header {
+    background: #fffefa;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 26px;
+    color: var(--pine);
+  }
+  & header > .row {
+    height: 80px;
+  }
+  & nav,
+  & button,
+  & a,
+  & .filters,
+  & .actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  & a,
+  & button {
+    color: inherit;
+    text-decoration: none;
+    background: none;
+    padding: 0;
+    border: none;
+  }
+  & button:disabled {
+    opacity: 0.45;
+  }
+  & a:hover,
+  & button:not(:disabled):hover {
+    filter: brightness(0.89);
+  }
+  & svg:not(.qixu-brand svg) {
+    width: 19px;
+    height: 19px;
+    vertical-align: middle;
+    flex-shrink: 0;
+  }
+  & nav {
+    gap: 50px;
+  }
+  & nav a {
+    color: #626f6a;
+    padding: 12px 3px;
+    border-bottom: 2px solid transparent;
+  }
+  & nav .chosen {
+    color: var(--pine);
+    font-weight: 600;
+    border-color: var(--gold);
+  }
+  & .desk-link,
+  & .outline,
+  & .primary {
+    border-radius: 9px;
+    min-height: 42px;
+    padding: 8px 19px;
+    border: 1px solid #cedbd5;
+    font-weight: 500;
+  }
+  & .desk-link {
+    background: #eef3ed;
+    font-size: 14px;
+  }
+  & .primary,
+  & .active {
+    background: var(--pine) !important;
+    color: white !important;
+    border-color: var(--pine) !important;
+  }
+  & .full {
+    width: 100%;
+    margin-top: 16px;
+    min-height: 48px;
+  }
+  & .row,
+  & .line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  & .line {
+    font-size: 14px;
+    margin: 11px 0;
+    color: #63746e;
+    overflow-wrap: anywhere;
+  }
+  & .line b {
+    color: var(--ink);
+    font-weight: 500;
+    text-align: right;
+  }
+  & .icon {
+    min-height: 40px;
+    min-width: 40px;
+  }
+  & .toolbar {
+    margin-bottom: 18px;
+  }
+  & .hero {
+    background:
+      linear-gradient(90deg, #071f1ddd, transparent 75%),
+      url('/images/hero.jpg') center 54% / cover;
+    border-radius: 20px;
+    height: clamp(300px, 26vw, 395px);
+    display: flex;
+    align-items: center;
+    padding: 0 7% 44px;
+    color: white;
+  }
+  & .hero span {
+    font:
+      500 12px Georgia,
+      serif;
+    letter-spacing: 0.25em;
+    color: #eee3ca;
+  }
+  & h1,
+  & h2,
+  & h3,
+  & p {
+    margin: 0;
+  }
+  & h1,
+  & h2 {
+    font-family: 'Songti SC', 'STSong', SimSun, serif;
+  }
+  & h1 {
+    font-weight: 500;
+    font-size: clamp(32px, 3.5vw, 52px);
+    letter-spacing: 0.13em;
+    margin-top: 10px;
+  }
+  & h2 {
+    font-size: 26px;
+    letter-spacing: 0.04em;
+  }
+  & h3 {
+    font-size: 19px;
+    font-weight: 600;
+  }
+  & p {
+    margin: 10px 0;
+    color: #63706a;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  & p svg {
+    margin-right: 5px;
+    width: 16px !important;
+  }
+  & small {
+    font-size: 13px;
+    color: #687871;
+    font-weight: 400;
+  }
+  & hr {
+    border: none;
+    border-top: 1px solid var(--line);
+    margin: 18px 0;
+  }
+  & .finder {
+    position: relative;
+    background: #fff;
+    border: 1px solid var(--line);
+    box-shadow: 0 12px 34px #263c3210;
+    border-radius: 16px;
+    padding: 23px;
+    display: grid;
+    grid-template-columns: 1fr 2fr 1.4fr 160px;
+    align-items: center;
+    margin-top: 18px;
+  }
+  & .hero + .finder {
+    margin: -56px 3.8% 0;
+  }
+  & .finder > :not(.primary) {
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+    font-weight: 600;
+    font-size: 17px;
+    gap: 11px;
+  }
+  & .finder > :first-child span {
+    flex: 1;
+  }
+  & .finder small {
+    display: block;
+    margin-bottom: 3px;
+  }
+  & .finder > :nth-child(2),
+  & .finder label {
+    border-left: 1px solid var(--line);
+  }
+  & .finder em {
+    font-style: normal;
+    font-size: 12px;
+    font-weight: 400;
+    border-radius: 20px;
+    padding: 3px 9px;
+    background: var(--soft);
+    white-space: nowrap;
+  }
+  & .finder input {
+    border: 0;
+    font-size: 15px;
+    font-weight: 400;
+    padding: 0;
+    margin: 0;
+  }
+  & .finder .primary {
+    height: 56px;
+    font-size: 17px;
+  }
+  & .heading {
+    margin: 34px 0 18px;
+  }
+  & .heading button {
+    font-size: 13px;
+    color: #566e64;
+  }
+  & .grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+  }
+  & .hotel,
+  & .panel,
+  & .member {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    overflow: hidden;
+  }
+  & .hotel {
+    display: block;
+    transition: 0.25s;
+  }
+  & .photo {
+    position: relative;
+    overflow: hidden;
+  }
+  & .photo span {
+    position: absolute;
+    left: 16px;
+    top: 16px;
+    border-radius: 6px;
+    color: white;
+    background: #132b27aa;
+    padding: 4px 12px;
+    font-size: 13px;
+  }
+  & img {
+    width: 100%;
+    display: block;
+    object-fit: cover;
+    aspect-ratio: 1.78;
+    transition: 0.4s;
+  }
+  & .hotel:hover img {
+    transform: scale(1.04);
+  }
+  & .info {
+    padding: 17px 20px;
+  }
+  & .info p {
+    margin: 5px 0 15px;
+  }
+  & .info .row:last-child {
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+  }
+  & .price {
+    font:
+      600 25px Georgia,
+      serif;
+    color: var(--gold);
+  }
+  & .gold {
+    color: var(--gold) !important;
+  }
+  & .panel,
+  & .member {
+    padding: 24px;
+    margin: 16px 0;
+  }
+  & .member {
+    background:
+      linear-gradient(90deg, #0d3d39, #0d3d3955),
+      url('/images/hero.jpg') center/cover;
+    color: white;
+    padding: 36px;
+  }
+  & .member p {
+    color: #fff;
+  }
+  & .member h2 {
+    margin: 12px 0;
+  }
+  & .panel p:last-child {
+    margin-bottom: 0;
+  }
+  & .filters {
+    flex-wrap: wrap;
+    margin: 14px 0 0;
+    gap: 7px;
+  }
+  & .filters button {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 8px 15px;
+    font-size: 14px;
+  }
+  & .actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 18px;
+  }
+  & .actions:empty {
+    display: none;
+  }
+  & .panel label {
+    display: block;
+    margin: 18px 0;
+    font-size: 14px;
+  }
+  & input {
+    width: 100%;
+    min-width: 0;
+    height: 46px;
+    border: 1px solid #d7dcd5;
+    color: var(--ink);
+    border-radius: 8px;
+    padding: 0 12px;
+    margin-top: 6px;
+    font-size: 16px;
+    outline-color: var(--pine);
+  }
+  & .detail,
+  & .room {
+    display: grid;
+    align-items: center;
+    gap: 26px;
+  }
+  & .detail {
+    grid-template-columns: 1fr 1fr;
+  }
+  & .room {
+    grid-template-columns: 230px 1fr auto;
+  }
+  & .room img,
+  & .detail img {
+    border-radius: 10px;
+    aspect-ratio: 1.6;
+  }
+  & .rate {
+    text-align: right;
+    display: grid;
+    gap: 14px;
+  }
+  & .notice {
+    background: #fff1de;
+    color: #8d491e;
+    border-radius: 9px;
+    padding: 10px 15px;
+    display: block;
+    margin: 10px 0;
+  }
+  & .empty {
+    text-align: center;
+    padding: 38px 0;
+  }
+  &.booking {
+    padding-bottom: 185px;
+  }
+  & .checkout {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 12px 0 max(12px, env(safe-area-inset-bottom));
+    background: white;
+    box-shadow: 0 -4px 22px #182b2310;
+    z-index: 5;
+  }
+  & .checkout .primary {
+    margin-left: auto;
+    min-width: 140px;
+    height: 48px;
+  }
+  & dialog {
+    border: 0;
+    padding: 0;
+    border-radius: 18px;
+    color: inherit;
+    width: min(450px, 95%);
+    max-height: 90dvh;
+  }
+  & dialog section {
+    padding: 22px;
+  }
+  & dialog::backdrop {
+    background: #0a272462;
+  }
+  & .month {
+    margin: 18px 0;
+  }
+  & .days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    row-gap: 4px;
+  }
+  & .days button {
+    flex-direction: column;
+    gap: 0;
+    min-height: 50px;
+    border-radius: 7px;
+  }
+  & .days button small {
+    display: block;
+    color: inherit;
+    font-size: 11px;
+    line-height: 1.1;
+  }
+  & .days .range {
+    background: #e7f0eb;
+  }
+}
+body:has(.guest dialog[open]) {
+  overflow: hidden;
+}
+@media (max-width: 1050px) {
+  .guest {
+    & .finder {
+      grid-template-columns: 1fr 2fr;
+      gap: 18px 0;
+      padding: 16px;
+    }
+    & .finder label {
+      border: 0;
+    }
+    & .finder .primary {
+      height: 48px;
+    }
+    & .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    & .detail {
+      grid-template-columns: 1fr;
+    }
+    & .room {
+      grid-template-columns: 180px 1fr auto;
+    }
+  }
+}
+@media (max-width: 720px) {
+  .guest {
+    font-size: 14px;
+    padding-bottom: 100px;
+    & header {
+      margin-bottom: 15px;
+    }
+    & header > .row {
+      height: 66px;
+    }
+    & .qixu-brand {
+      transform: scale(0.86);
+      transform-origin: left;
+    }
+    & .desk-link {
+      padding: 6px 10px;
+      font-size: 12px;
+      min-height: 34px;
+      gap: 5px;
+    }
+    & nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 4;
+      background: #fffefa;
+      box-shadow: 0 -3px 13px #173c3210;
+      justify-content: space-around;
+      gap: 0;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    & nav a {
+      flex: 1;
+      flex-direction: column;
+      gap: 3px;
+      padding: 10px;
+      font-size: 12px;
+      border: none;
+    }
+    & nav .chosen {
+      border: none;
+      color: var(--pine);
+    }
+    & nav a svg {
+      width: 22px !important;
+      height: 22px !important;
+    }
+    &.booking nav {
+      display: none;
+    }
+    & .hero {
+      height: 225px;
+      padding: 0 6% 45px;
+      text-shadow: 0 1px 8px #10241e;
+      background-position: 60% center;
+      border-radius: 15px;
+    }
+    & .hero span {
+      font-size: 10px;
+    }
+    & h1 {
+      font-size: 28px;
+    }
+    & h2 {
+      font-size: 22px;
+    }
+    & h3 {
+      font-size: 17px;
+    }
+    & .finder {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      border-radius: 14px;
+      padding: 8px 16px 16px;
+    }
+    & .hero + .finder {
+      margin: -54px 3% 0;
+    }
+    & .finder > :not(.primary) {
+      padding: 12px 0;
+      font-size: 16px;
+      border: none;
+    }
+    & .finder > :nth-child(2),
+    & .finder label {
+      border-top: 1px solid var(--line) !important;
+    }
+    & .finder > :first-child small {
+      display: none;
+    }
+    & .finder input {
+      height: 26px;
+    }
+    & .finder .primary {
+      height: 46px;
+      font-size: 16px;
+      margin-top: 3px;
+    }
+    & .heading {
+      margin: 24px 0 12px;
+    }
+    & .grid {
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    & .panel,
+    & .info {
+      padding: 16px;
+    }
+    & .filters {
+      gap: 5px;
+    }
+    & .filters button {
+      padding: 7px 9px;
+      font-size: 13px;
+    }
+    & .room {
+      grid-template-columns: 38% 1fr;
+      gap: 12px;
+    }
+    & .room img {
+      aspect-ratio: 1.12;
+    }
+    & .room p {
+      margin: 4px 0;
+      font-size: 12px;
+    }
+    & .rate {
+      grid-column: 1/-1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    & .detail {
+      gap: 12px;
+    }
+    & .detail .outline {
+      padding: 8px 11px;
+    }
+    & dialog {
+      width: 100%;
+      max-width: none;
+      margin: auto 0 0;
+      border-radius: 19px 19px 0 0;
+    }
+    & dialog section {
+      padding: 20px 16px max(24px, env(safe-area-inset-bottom));
+    }
+  }
+}
